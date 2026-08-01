@@ -1,0 +1,121 @@
+import time
+import threading
+import customtkinter as ctk
+import pyautogui
+
+# 安全設定：將滑鼠移到螢幕左上角會強制停止 pyautogui
+pyautogui.FAILSAFE = True
+
+class AutoKeyApp(ctk.CTk):
+    def __init__(self):
+        super().__init__()
+
+        self.title("遊戲輔助控制面板")
+        self.geometry("420x450")
+        ctk.set_appearance_mode("Dark")
+        ctk.set_default_color_theme("blue")
+
+        # 狀態變數
+        self.is_attacking = False
+        self.is_speed_boost = False
+
+        # --- 主標題 ---
+        self.title_label = ctk.CTkLabel(self, text="自動化控制面板", font=("Arial", 20, "bold"))
+        self.title_label.pack(pady=(20, 10))
+
+        # --- 區塊 1: 快速攻擊 (Auto Attack) ---
+        self.attack_frame = ctk.CTkFrame(self)
+        self.attack_frame.pack(padx=20, pady=10, fill="x")
+
+        self.attack_switch = ctk.CTkSwitch(
+            self.attack_frame, 
+            text="開啟快速攻擊", 
+            font=("Arial", 14),
+            command=self.toggle_attack
+        )
+        self.attack_switch.pack(anchor="w", padx=15, pady=(15, 5))
+
+        self.attack_speed_label = ctk.CTkLabel(self.attack_frame, text="攻擊間隔 (秒): 0.1s", font=("Arial", 12))
+        self.attack_speed_label.pack(anchor="w", padx=15, pady=(5, 0))
+
+        self.attack_slider = ctk.CTkSlider(
+            self.attack_frame, 
+            from_=0.01, 
+            to=0.5, 
+            number_of_steps=49,
+            command=self.update_attack_label
+        )
+        self.attack_slider.set(0.1)
+        self.attack_slider.pack(fill="x", padx=15, pady=(0, 15))
+
+        # --- 區塊 2: 移動速度 / 按鍵連發 (Movement / Boost) ---
+        self.move_frame = ctk.CTkFrame(self)
+        self.move_frame.pack(padx=20, pady=10, fill="x")
+
+        self.move_switch = ctk.CTkSwitch(
+            self.move_frame, 
+            text="開啟移動加速 (連發 Shift/方向鍵)", 
+            font=("Arial", 14),
+            command=self.toggle_speed
+        )
+        self.move_switch.pack(anchor="w", padx=15, pady=(15, 5))
+
+        self.move_speed_label = ctk.CTkLabel(self.move_frame, text="移動頻率 (秒): 0.05s", font=("Arial", 12))
+        self.move_speed_label.pack(anchor="w", padx=15, pady=(5, 0))
+
+        self.move_slider = ctk.CTkSlider(
+            self.move_frame, 
+            from_=0.01, 
+            to=0.3, 
+            number_of_steps=29,
+            command=self.update_move_label
+        )
+        self.move_slider.set(0.05)
+        self.move_slider.pack(fill="x", padx=15, pady=(0, 15))
+
+        # --- 提示狀態列 ---
+        self.status_label = ctk.CTkLabel(self, text="狀態：待命", text_color="gray", font=("Arial", 12))
+        self.status_label.pack(pady=10)
+
+    # UI 更新邏輯
+    def update_attack_label(self, value):
+        self.attack_speed_label.configure(text=f"攻擊間隔 (秒): {value:.2f}s")
+
+    def update_move_label(self, value):
+        self.move_speed_label.configure(text=f"移動頻率 (秒): {value:.2f}s")
+
+    # 攻擊線程控制
+    def toggle_attack(self):
+        self.is_attacking = self.attack_switch.get() == 1
+        if self.is_attacking:
+            self.status_label.configure(text="狀態：快速攻擊中...", text_color="#4CAF50")
+            threading.Thread(target=self.attack_loop, daemon=True).start()
+        else:
+            self.status_label.configure(text="狀態：待命", text_color="gray")
+
+    def attack_loop(self):
+        while self.is_attacking:
+            interval = self.attack_slider.get()
+            # 模擬點擊左鍵 (或傳入 'z', 'x', 'space' 等按鍵)
+            pyautogui.click() 
+            time.sleep(interval)
+
+    # 移動速度線程控制
+    def toggle_speed(self):
+        self.is_speed_boost = self.move_switch.get() == 1
+        if self.is_speed_boost:
+            self.status_label.configure(text="狀態：移動加速中...", text_color="#2196F3")
+            threading.Thread(target=self.speed_loop, daemon=True).start()
+        else:
+            self.status_label.configure(text="狀態：待命", text_color="gray")
+
+    def speed_loop(self):
+        while self.is_speed_boost:
+            interval = self.move_slider.get()
+            # 模擬連續按下加速鍵，例如 'shift' 或 'w'
+            pyautogui.press('shift')
+            time.sleep(interval)
+
+if __name__ == "__main__":
+    app = AutoKeyApp()
+    app.mainloop()
